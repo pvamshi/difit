@@ -16,10 +16,12 @@ import { getViewerForFile } from '../viewers/registry';
 import type { DiffViewerBodyProps } from '../viewers/types';
 
 import { DiffViewerHeader } from './DiffViewerHeader';
+import { FileNote } from './FileNote';
 import type { AppearanceSettings } from './SettingsModal';
 
 interface DiffViewerProps {
   file: DiffFile;
+  note?: string;
   threads: CommentThread[];
   showAuthorBadges?: boolean;
   diffMode: DiffViewMode;
@@ -177,6 +179,7 @@ const getLastChunkIndex = (mergedChunks: MergedChunk[]): number | null => {
 
 export const DiffViewer = memo(function DiffViewer({
   file,
+  note,
   threads,
   showAuthorBadges = false,
   diffMode,
@@ -376,6 +379,8 @@ export const DiffViewer = memo(function DiffViewer({
         onToggleAllCollapsed={onToggleAllCollapsed}
         onToggleReviewed={onToggleReviewed}
       />
+
+      {!isCollapsed && note && <FileNote note={note} syntaxTheme={syntaxTheme} />}
 
       {!isCollapsed && (
         <FileLevelTokensProvider value={fileLevelTokens}>

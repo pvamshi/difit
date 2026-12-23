@@ -695,6 +695,23 @@ describe('App Component - Diff Mode Persistence', () => {
     expect(window.localStorage.getItem('difit.diffViewMode')).toBe('unified');
   });
 
+  it('shows the note of a file and nothing for a file without one', async () => {
+    mockComments = [];
+    const [file] = mockDiffResponse.files;
+    mockFetch({
+      ...mockDiffResponse,
+      files: [file, { ...file, path: 'without-note.ts' }],
+      fileNotes: { [file!.path]: 'Adds the button.\n\n> **Check:** no limit' },
+    });
+
+    renderApp();
+
+    const note = await screen.findByRole('region', { name: 'File note' });
+    expect(note).toHaveTextContent('Adds the button.');
+    expect(note.querySelector('blockquote')).toHaveTextContent('Check: no limit');
+    expect(screen.getAllByRole('region', { name: 'File note' })).toHaveLength(1);
+  });
+
   it('refreshes automatically on repository changes and keeps the selected view mode', async () => {
     const mockGlobalFetch = vi.mocked(global.fetch);
     mockGlobalFetch.mockClear();

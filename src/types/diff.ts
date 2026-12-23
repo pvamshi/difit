@@ -61,6 +61,8 @@ export interface DiffResponse {
   repositoryId?: string;
   commentImports?: CommentImport[];
   commentImportId?: string;
+  /** Markdown note per file path, from the `--notes` file. */
+  fileNotes?: Record<string, string>;
 }
 
 export interface GeneratedStatusResponse {

@@ -156,6 +156,19 @@ Stdin mode is selected with intent-first rules:
 | `--keep-alive`        | false           | Keep server running after browser disconnects (stop manually with Ctrl+C)                               |
 | `--background`        | false           | Keep the server running in the background and output JSON connection info                               |
 | `--context <lines>`   | git default (3) | Limit surrounding context lines per change (`0` shows changes only; not available with `--pr` or stdin) |
+| `--notes <file>`      | -               | Markdown file with a note per changed file, shown above its diff                                        |
+
+### File Notes
+
+`--notes` shows a note above the diff of each file. The Markdown file has one `## <path>` section per changed file, with the path as it appears in the diff. A blockquote is highlighted as a point to check. The page updates when the notes file is saved.
+
+```markdown
+## src/server/server.ts
+
+Adds the `/api/health` endpoint.
+
+> **Check:** the endpoint has no rate limit.
+```
 
 ## 💬 Comment System
 

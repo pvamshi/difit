@@ -90,6 +90,7 @@ interface CliOptions {
   background?: boolean;
   context?: number;
   mergeBase?: boolean;
+  notes?: string;
 }
 
 const program = new Command();
@@ -127,6 +128,10 @@ program
   .option(
     '--merge-base',
     'resolve the base revision with git merge-base before diffing (Git revision mode only)',
+  )
+  .option(
+    '--notes <file>',
+    'Markdown file with a "## <path>" section per changed file, shown above that file\'s diff',
   )
   .action(async (commitish: string, compareWith: string | undefined, options: CliOptions) => {
     try {
@@ -234,6 +239,7 @@ program
           openBrowser: options.open,
           clearComments: options.clean,
           keepAlive: options.keepAlive,
+          notesPath: options.notes,
           ...(commentImports.length > 0 ? { commentImports } : {}),
         });
 
@@ -297,6 +303,7 @@ program
         contextLines: options.context,
         diffMode: determineDiffMode(selection, compareWith),
         repoPath,
+        notesPath: options.notes,
         ...(commentImports.length > 0 ? { commentImports } : {}),
       });
 

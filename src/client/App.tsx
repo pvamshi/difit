@@ -1563,6 +1563,7 @@ function App() {
                   {isRendered ? (
                     <DiffViewer
                       file={file}
+                      note={diffData.fileNotes?.[file.path]}
                       threads={fileThreads}
                       showAuthorBadges={showAuthorBadges}
                       diffMode={diffMode}

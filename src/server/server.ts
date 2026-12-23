@@ -25,6 +25,7 @@ import {
 } from '../utils/editorOptions.js';
 import { getFileExtension } from '../utils/fileUtils.js';
 
+import { readFileNotes, watchFileNotes } from './file-notes.js';
 import { FileWatcherService } from './file-watcher.js';
 import { GitDiffParser } from './git-diff.js';
 import { parseUserSettingsPatch, readUserConfig, updateUserClientSettings } from './user-config.js';
@@ -64,6 +65,8 @@ interface ServerOptions {
   diffMode?: DiffMode;
   repoPath?: string;
   contextLines?: number;
+  /** Markdown file with a `## <path>` section per changed file. */
+  notesPath?: string;
 }
 
 const GENERATED_STATUS_CACHE_TTL_MS = 60_000;
@@ -169,6 +172,12 @@ export async function startServer(
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
     next();
   });
+
+  const notesPath = options.notesPath ? resolve(options.notesPath) : undefined;
+  if (notesPath) {
+    // Fail at startup on a mistyped path instead of showing a diff without notes.
+    await readFileNotes(notesPath);
+  }
 
   // Skip validation if using stdin diff
   if (!options.stdinDiff) {
@@ -364,6 +373,15 @@ export async function startServer(
       (requestedSelection.targetCommitish || (options.stdinDiff ? 'stdin' : undefined));
     const requestedBaseMode = responseDiffData.requestedBaseMode ?? requestedSelection.baseMode;
 
+    let fileNotes: Record<string, string> | undefined;
+    if (notesPath) {
+      try {
+        fileNotes = await readFileNotes(notesPath);
+      } catch (error) {
+        console.warn('⚠️  Could not read the notes file:', error);
+      }
+    }
+
     res.json({
       ...responseDiffData,
       ignoreWhitespace,
@@ -377,6 +395,7 @@ export async function startServer(
       repositoryId,
       commentImports: shouldIncludeCommentImports ? initialCommentImports : undefined,
       commentImportId: shouldIncludeCommentImports ? commentImportId : undefined,
+      fileNotes,
     });
   });
 
@@ -1121,6 +1140,21 @@ export async function startServer(
       console.warn('⚠️  File watcher failed to start:', error);
       console.warn('   Continuing without file watching...');
     }
+  }
+
+  if (notesPath) {
+    const notesWatcher = watchFileNotes(notesPath, WATCH_DEBOUNCE_MS, () => {
+      fileWatcher.broadcast({
+        type: 'reload',
+        diffMode: DiffMode.REPO,
+        changeType: 'file',
+        timestamp: new Date().toISOString(),
+        message: 'Notes file changed',
+      });
+    });
+    server.on('close', () => {
+      notesWatcher.close();
+    });
   }
 
   // Check if diff is empty and skip browser opening

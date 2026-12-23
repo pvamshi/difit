@@ -1372,6 +1372,46 @@ describe('Server Integration Tests', () => {
     });
   });
 
+  describe('File notes', () => {
+    let folder: string;
+
+    beforeEach(async () => {
+      folder = await fs.mkdtemp(join(tmpdir(), 'difit-server-notes-'));
+    });
+
+    afterEach(async () => {
+      await fs.rm(folder, { recursive: true, force: true });
+    });
+
+    it.each([
+      ['a git diff', { selection: { targetCommitish: 'HEAD', baseCommitish: 'HEAD^' } }],
+      ['a stdin diff', { stdinDiff: 'diff --git a/a.txt b/a.txt\n' }],
+    ])('returns the current notes with %s', async (_name, source) => {
+      const notesPath = join(folder, 'notes.md');
+      await fs.writeFile(notesPath, '## test.js\nfirst');
+      const result = await startServer({ ...source, notesPath });
+      servers.push(result.server);
+      const getNotes = async () => {
+        const response = await fetch(`http://localhost:${result.port}/api/diff`);
+        return ((await response.json()) as any).fileNotes;
+      };
+
+      expect(await getNotes()).toEqual({ 'test.js': 'first' });
+
+      await fs.writeFile(notesPath, '## test.js\nsecond');
+      expect(await getNotes()).toEqual({ 'test.js': 'second' });
+    });
+
+    it('does not start when the notes file is missing', async () => {
+      await expect(
+        startServer({
+          selection: { targetCommitish: 'HEAD', baseCommitish: 'HEAD^' },
+          notesPath: join(folder, 'missing.md'),
+        }),
+      ).rejects.toThrow('ENOENT');
+    });
+  });
+
   describe('Repository state API', () => {
     it('returns the branch, detected base and branch commits', async () => {
       const result = await startServer({
